@@ -11,12 +11,26 @@ class CourseController extends Controller
 {
     public function index()
     {
-        $user = auth()->user();
-        $courses = $user->role === 'admin'
-            ? Course::latest()->get()
-            : $user->courses()->latest()->get();
+        return view('course.list');
+    }
 
-        return view('course.list', ['courses' => $courses]);
+    public function search(Request $request)
+    {
+        $search = trim((string) $request->query('search', ''));
+        $user = $request->user();
+        $query = $user->role === 'admin'
+            ? Course::query()
+            : $user->courses()->getQuery();
+
+        if ($search !== '') {
+            $query->where('name', 'like', '%'.$search.'%');
+        }
+
+        $courses = $query->latest()->get();
+
+        return response()->json([
+            'courses' => $courses,
+        ]);
     }
 
     public function create()

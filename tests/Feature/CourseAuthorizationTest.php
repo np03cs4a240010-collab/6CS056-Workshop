@@ -18,12 +18,16 @@ class CourseAuthorizationTest extends TestCase
         $ownCourse = Course::factory()->for($owner)->create();
         $otherCourse = Course::factory()->for($other)->create();
 
-        $response = $this->actingAs($owner)->get('/courses');
-
-        $response
+        $this->actingAs($owner)
+            ->get('/courses')
             ->assertOk()
-            ->assertSee($ownCourse->name)
-            ->assertDontSee($otherCourse->name);
+            ->assertDontSee($ownCourse->name);
+
+        $this->actingAs($owner)
+            ->getJson('/courses/search')
+            ->assertOk()
+            ->assertJsonFragment(['id' => $ownCourse->id])
+            ->assertJsonMissing(['id' => $otherCourse->id]);
     }
 
     public function test_admin_sees_all_courses(): void
@@ -33,9 +37,9 @@ class CourseAuthorizationTest extends TestCase
         $course = Course::factory()->for($owner)->create();
 
         $this->actingAs($admin)
-            ->get('/courses')
+            ->get('/courses/search')
             ->assertOk()
-            ->assertSee($course->name);
+            ->assertJsonFragment(['id' => $course->id]);
     }
 
     public function test_regular_user_cannot_view_another_users_course(): void
