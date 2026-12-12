@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api;
 
 use App\Models\Student;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -12,6 +13,8 @@ class StudentApiTest extends TestCase
 
     public function test_valid_payload_creates_student_and_returns_201(): void
     {
+        $this->actingAs(User::factory()->create());
+
         $response = $this->postJson('/api/students', [
             'name' => 'Aisha Khan',
             'email' => 'aisha@example.com',
@@ -29,6 +32,8 @@ class StudentApiTest extends TestCase
 
     public function test_empty_payload_returns_422_validation_errors(): void
     {
+        $this->actingAs(User::factory()->create());
+
         $response = $this->postJson('/api/students', []);
 
         $response
@@ -38,6 +43,8 @@ class StudentApiTest extends TestCase
 
     public function test_duplicate_email_returns_422_validation_error(): void
     {
+        $this->actingAs(User::factory()->create());
+
         Student::create([
             'name' => 'Existing Student',
             'email' => 'existing@example.com',
@@ -57,6 +64,8 @@ class StudentApiTest extends TestCase
 
     public function test_update_keeps_unique_email_and_returns_200(): void
     {
+        $this->actingAs(User::factory()->create());
+
         $student = Student::create([
             'name' => 'Old Name',
             'email' => 'old@example.com',
@@ -80,6 +89,8 @@ class StudentApiTest extends TestCase
 
     public function test_destroy_returns_204_and_removes_student(): void
     {
+        $this->actingAs(User::factory()->create());
+
         $student = Student::create([
             'name' => 'Delete Me',
             'email' => 'delete@example.com',
@@ -94,6 +105,13 @@ class StudentApiTest extends TestCase
 
     public function test_missing_student_returns_404(): void
     {
+        $this->actingAs(User::factory()->create());
+
         $this->getJson('/api/students/999999')->assertNotFound();
+    }
+
+    public function test_student_api_requires_authentication(): void
+    {
+        $this->getJson('/api/students')->assertUnauthorized();
     }
 }

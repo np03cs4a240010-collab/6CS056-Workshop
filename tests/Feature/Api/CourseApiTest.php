@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api;
 
 use App\Models\Course;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -12,6 +13,9 @@ class CourseApiTest extends TestCase
 
     public function test_valid_payload_creates_course_and_returns_201(): void
     {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
         $response = $this->postJson('/api/courses', [
             'name' => 'Laravel Development',
             'description' => 'MVC and APIs',
@@ -25,11 +29,16 @@ class CourseApiTest extends TestCase
             ->assertCreated()
             ->assertJsonPath('data.name', 'Laravel Development')
             ->assertJsonPath('data.difficulty', 'Medium');
-        $this->assertDatabaseHas('courses', ['name' => 'Laravel Development']);
+        $this->assertDatabaseHas('courses', [
+            'name' => 'Laravel Development',
+            'user_id' => $user->id,
+        ]);
     }
 
     public function test_empty_payload_returns_422_validation_errors(): void
     {
+        $this->actingAs(User::factory()->create());
+
         $response = $this->postJson('/api/courses', []);
 
         $response
@@ -39,13 +48,11 @@ class CourseApiTest extends TestCase
 
     public function test_update_returns_200_and_persists_changes(): void
     {
-        $course = Course::create([
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $course = Course::factory()->for($user)->create([
             'name' => 'Old Course',
-            'description' => 'Old description',
-            'duration' => 4,
-            'fee' => 100,
-            'difficulty' => 'Easy',
-            'is_active' => true,
         ]);
 
         $response = $this->putJson("/api/courses/{$course->id}", [
@@ -70,14 +77,9 @@ class CourseApiTest extends TestCase
 
     public function test_destroy_returns_204_and_removes_course(): void
     {
-        $course = Course::create([
-            'name' => 'Delete Course',
-            'description' => null,
-            'duration' => 5,
-            'fee' => 50,
-            'difficulty' => 'Easy',
-            'is_active' => true,
-        ]);
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        $course = Course::factory()->for($user)->create();
 
         $response = $this->deleteJson("/api/courses/{$course->id}");
 
@@ -87,6 +89,24 @@ class CourseApiTest extends TestCase
 
     public function test_missing_course_returns_404(): void
     {
+        $this->actingAs(User::factory()->create());
+
         $this->getJson('/api/courses/999999')->assertNotFound();
+    }
+
+    public function test_regular_user_cannot_access_another_users_course(): void
+    {
+        $owner = User::factory()->create();
+        $otherUser = User::factory()->create();
+        $course = Course::factory()->for($owner)->create();
+
+        $this->actingAs($otherUser)
+            ->getJson("/api/courses/{$course->id}")
+            ->assertForbidden();
+    }
+
+    public function test_course_api_requires_authentication(): void
+    {
+        $this->getJson('/api/courses')->assertUnauthorized();
     }
 }
