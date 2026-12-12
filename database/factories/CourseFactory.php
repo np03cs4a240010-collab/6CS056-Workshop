@@ -18,7 +18,12 @@ class CourseFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'name' => fake()->words(3, true),
+            'description' => fake()->sentence(),
+            'duration' => fake()->numberBetween(1, 52),
+            'fee' => fake()->randomFloat(2, 0, 1000),
+            'difficulty' => fake()->randomElement(['Easy', 'Medium', 'Hard']),
+            'is_active' => true,
         ];
     }
 }
